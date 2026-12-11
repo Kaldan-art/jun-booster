@@ -27,6 +27,10 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.RejectedExecutionException
 class DnsVpnService : VpnService() {
 
+companion object {
+    const val ACTION_DISCONNECT =
+        "com.junbooster.ACTION_DISCONNECT"
+}
     private var vpnInterface: ParcelFileDescriptor? = null
     private var packetThread: Thread? = null
 private var dnsExecutor: ExecutorService? = null
@@ -93,6 +97,12 @@ override fun onStartCommand(
     flags: Int,
     startId: Int
 ): Int {
+if (intent?.action == ACTION_DISCONNECT) {
+    stopVpnResources()
+    stopForeground(true)
+    stopSelf(startId)
+    return START_NOT_STICKY
+}
 
     try {
         val notification = createVpnNotification()
@@ -422,13 +432,7 @@ if (dnsLength < 12) return null
 
         return sum.inv() and 0xFFFF
     }
-override fun onRevoke() {
-    stopSelf()
-    super.onRevoke()
-}
-
-
-override fun onDestroy() {
+private fun stopVpnResources() {
     synchronized(lifecycleLock) {
         serviceStopping = true
 
@@ -447,7 +451,15 @@ override fun onDestroy() {
         packetThread = null
         startupThread = null
     }
+}
+override fun onRevoke() {
+    stopSelf()
+    super.onRevoke()
+}
 
+
+override fun onDestroy() {
+    stopVpnResources()
     stopForeground(true)
     super.onDestroy()
 }

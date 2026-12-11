@@ -6,6 +6,10 @@ import android.net.VpnService
 import android.content.Intent
 import android.os.Bundle
 import android.os.Build
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Color
 import android.text.InputType
 import android.view.Gravity
@@ -229,13 +233,50 @@ class MainActivity : Activity() {
             }
         }
 
-        val disconnect = Button(this).apply {
-            text = "DISCONNECT"
-            setOnClickListener {
-                stopService(Intent(this@MainActivity, DnsVpnService::class.java))
-                connectionStatus.text = "Status: Disconnected"
-            }
+    val disconnect = Button(this).apply {
+    text = "DISCONNECT"
+
+    setOnClickListener {
+        connectionStatus.text = "Status: Disconnecting..."
+
+        val intent = Intent(
+            this@MainActivity,
+            DnsVpnService::class.java
+        ).apply {
+            action = DnsVpnService.ACTION_DISCONNECT
         }
+
+        try {
+            startService(intent)
+
+            Handler(Looper.getMainLooper()).postDelayed({
+
+                val manager = getSystemService(
+                    CONNECTIVITY_SERVICE
+                ) as ConnectivityManager
+
+                val network = manager.activeNetwork
+                val capabilities =
+                    manager.getNetworkCapabilities(network)
+
+                val vpnActive = capabilities?.hasTransport(
+                    NetworkCapabilities.TRANSPORT_VPN
+                ) == true
+
+                connectionStatus.text = if (vpnActive) {
+                    "Status: VPN still active"
+                } else {
+                    "Status: Disconnected"
+                }
+
+            }, 1000)
+
+        } catch (e: Exception) {
+            connectionStatus.text =
+                "Status: Disconnect error"
+        }
+    }
+}
 
         val logout = Button(this).apply {
             text = "LOGOUT"

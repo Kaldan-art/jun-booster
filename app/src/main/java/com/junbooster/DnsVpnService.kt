@@ -137,9 +137,8 @@ if (intent?.action == ACTION_DISCONNECT) {
     val worker = Thread({
 
         try {
-            val workerHost =
-                "quiet-art-35be.kaldanone2.workers.dev"
-
+           val workerHost =
+    "kali-dns-proxy.kaldanone2.workers.dev" 
             val workerAddresses =
                 InetAddress.getAllByName(workerHost).toList()
 

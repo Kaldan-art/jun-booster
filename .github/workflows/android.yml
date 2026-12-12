@@ -23,12 +23,10 @@ jobs:
           ref: master
           path: intra-source
 
-      - name: Copy official Intra Go engine
+      - name: Copy Intra Go engine
         run: |
           mkdir -p Android/app/src
           cp -r intra-source/Android/app/src/go Android/app/src/
-
-          echo "=== Go source folders ==="
           find Android/app/src/go -maxdepth 2 -type d
 
       - name: Set up Go
@@ -36,33 +34,11 @@ jobs:
         with:
           go-version: '1.27.0'
 
-      - name: Verify Go
+      - name: Verify Go dependencies
         run: |
           go version
-          go env GOTOOLCHAIN
-          cat go.mod
-
-      - name: Download Go dependencies
-        run: |
-          export GOTOOLCHAIN=go1.27.1
-
-          echo "=== Download dependencies ==="
           go mod download
-
-          echo "=== Verify dependencies ==="
           go mod verify
-
-          echo "=== Check go.sum ==="
-          ls -lh go.sum
-
-      - name: Verify Intra Go packages
-        run: |
-          export GOTOOLCHAIN=go1.27.1
-
-          go list ./Android/app/src/go/backend
-          go list ./Android/app/src/go/intra
-          go list ./Android/app/src/go/intra/split
-          go list ./Android/app/src/go/intra/protect
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -79,37 +55,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Build gomobile tools
+      - name: Install gomobile and gobind
         run: |
-          mkdir -p build/go
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260908204917-8b95e45f8d3e
+          go install golang.org/x/mobile/cmd/gobind@v0.0.0-20260908204917-8b95e45f8d3e
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
-          export GOTOOLCHAIN=go1.27.1
-
-          echo "=== Building official gomobile tools ==="
-
-          go build -o build/go \
-            golang.org/x/mobile/cmd/gomobile \
-            golang.org/x/mobile/cmd/gobind
-
-          echo "=== Check generated tools ==="
-          ls -lh build/go/
+      - name: Verify gomobile
+        run: |
+          gomobile version
+          gobind -h
 
       - name: Initialize gomobile
-        run: |
-          export GOTOOLCHAIN=go1.27.1
-
-          build/go/gomobile init
-          build/go/gomobile version
+        run: gomobile init
 
       - name: Build Intra Android library
         run: |
           mkdir -p build/go
 
-          export GOTOOLCHAIN=go1.27.1
-
-          echo "=== Compiling official Intra Go packages ==="
-
-          build/go/gomobile bind \
+          gomobile bind \
             '-ldflags=-s -w -extldflags=-Wl,-z,max-page-size=16384' \
             -target=android \
             -androidapi=23 \
@@ -119,7 +83,6 @@ jobs:
             "$GITHUB_WORKSPACE/Android/app/src/go/intra/split" \
             "$GITHUB_WORKSPACE/Android/app/src/go/intra/protect"
 
-          echo "=== Generated Android library ==="
           ls -lh build/go/backend.aar
 
       - name: Set up Gradle
@@ -128,10 +91,9 @@ jobs:
           gradle-version: 8.9
 
       - name: Build JUN BOOSTER APK
-        run: |
-          gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace
 
-      - name: Upload JUN BOOSTER APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: JUN-BOOSTER-APK

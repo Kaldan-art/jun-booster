@@ -31,9 +31,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - 
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
-
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+      - name: Install NDK
+        run: sdkmanager "ndk;27.2.12479018"
       - name: Install NDK
         run: sdkmanager "ndk;27.2.12479018"
 

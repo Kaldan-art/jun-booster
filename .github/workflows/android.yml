@@ -117,14 +117,10 @@ jobs:
           gomobile version
           gobind -h
 
-      - name: Download and verify Go dependencies
+           - name: Download and verify Go dependencies
         run: |
-          echo "=== Generating dependency checksums ==="
-          go mod tidy
-
           echo "=== Downloading dependencies ==="
           go mod download
-          go mod download golang.org/x/mobile
 
           echo "=== Verifying dependencies ==="
           go mod verify

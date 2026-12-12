@@ -104,7 +104,8 @@ jobs:
         with:
           packages: platform-tools
           accept-android-sdk-licenses: true
-            - name: Install NDK
+           
+      - name: Install NDK
         run: sdkmanager "ndk;27.2.12479018"
       - name: Install gomobile
         run: |

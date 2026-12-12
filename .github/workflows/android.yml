@@ -48,6 +48,13 @@ jobs:
           sed -n '1,200p' intra-source/Android/app/src/go/backend/doh.go
           echo "=== Android Go adapter ==="
           sed -n '1,280p' intra-source/Android/app/src/main/java/app/intra/net/go/GoVpnAdapter.java
+          echo "=== Socket protection interface ==="
+          find intra-source/Android/app/src/go/intra/protect -type f
+          grep -RInE 'type Protector|func MakeDialer|protect' intra-source/Android/app/src/go/intra/protect
+          echo "=== Tunnel listener interface ==="
+          grep -RInE 'type Listener|type Tunnel|func NewTunnel|func Disconnect' intra-source/Android/app/src/go/intra
+          echo "=== Android protector implementation ==="
+          find intra-source/Android/app/src/main/java -iname '*Protector*' -o -iname '*GoIntraListener*'
 
       - name: Set up Go
         uses: actions/setup-go@v5

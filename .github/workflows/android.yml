@@ -108,6 +108,11 @@ jobs:
 
           echo "=== Generated AAR ==="
           ls -lh build/go/junbridge.aar
+      - name: Prepare JUN bridge for Android app
+        run: |
+          mkdir -p app/libs
+          cp build/go/junbridge.aar app/libs/junbridge.aar
+          ls -lh app/libs/junbridge.aar
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

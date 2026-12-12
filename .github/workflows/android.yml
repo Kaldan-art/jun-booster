@@ -1,5 +1,4 @@
 
-
 name: Build JUN BOOSTER APK
 
 on:
@@ -29,8 +28,14 @@ jobs:
           mkdir -p Android/app/src
           cp -r intra-source/Android/app/src/go Android/app/src/
 
-          echo "=== Go source directories ==="
+          echo "=== Checking Go source ==="
           find Android/app/src/go -maxdepth 2 -type d
+
+      - name: Check JUN bridge
+        run: |
+          echo "=== Checking bridge file ==="
+          test -f junbridge/bridge.go
+          sed -n '1,160p' junbridge/bridge.go
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -48,16 +53,10 @@ jobs:
         run: |
           export GOTOOLCHAIN=go1.27.1
 
-          echo "=== Registering gobind as a Go tool ==="
           go get -tool golang.org/x/mobile/cmd/gobind@v0.0.0-20260908204917-8b95e45f8d3e
 
-          echo "=== Checking module dependency ==="
           go list -m golang.org/x/mobile
-
-          echo "=== Downloading dependencies ==="
           go mod download
-
-          echo "=== Verifying dependencies ==="
           go mod verify
 
       - name: Set up Android SDK
@@ -75,52 +74,40 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Build official gomobile tools
+      - name: Build Go Mobile tools
         run: |
           mkdir -p build/go
-
           export GOTOOLCHAIN=go1.27.1
-
-          echo "=== Building gomobile and gobind ==="
 
           go build -o build/go \
             golang.org/x/mobile/cmd/gomobile \
             golang.org/x/mobile/cmd/gobind
 
-          echo "=== Checking generated tools ==="
           ls -lh build/go/
 
       - name: Initialize gomobile
         run: |
           export GOTOOLCHAIN=go1.27.1
-
           build/go/gomobile init
 
-          echo "=== gomobile initialized ==="
-
-      - name: Build Intra Android library
+      - name: Build JUN bridge Android library
         run: |
+          export GOTOOLCHAIN=go1.27.1
           mkdir -p build/go
 
-          export GOTOOLCHAIN=go1.27.1
+          echo "=== Checking bridge package ==="
+          go list ./junbridge
 
-          echo "=== Checking Android NDK ==="
-          echo "$ANDROID_HOME"
-
-          echo "=== Building Intra Android library ==="
-
+          echo "=== Building JUN bridge AAR ==="
           build/go/gomobile bind \
             -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
             -target=android \
             -androidapi=23 \
-            -o build/go/backend.aar \
-            "$GITHUB_WORKSPACE/Android/app/src/go/backend" \
-            "$GITHUB_WORKSPACE/Android/app/src/go/intra" \
-            "$GITHUB_WORKSPACE/Android/app/src/go/intra/split" \
-            "$GITHUB_WORKSPACE/Android/app/src/go/intra/protect"
+            -o build/go/junbridge.aar \
+            "$GITHUB_WORKSPACE/junbridge"
 
           echo "=== Generated AAR ==="
-          ls -lh build/go/backend.aar
+          ls -lh build/go/junbridge.aar
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -136,3 +123,9 @@ jobs:
         with:
           name: JUN-BOOSTER-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload JUN bridge AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: JUN-BRIDGE-AAR
+          path: build/go/junbridge.aar

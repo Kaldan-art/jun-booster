@@ -29,6 +29,12 @@ jobs:
           cat intra-source/go.mod
           echo "=== Android build files ==="
           ls intra-source/Android
+      - name: Copy official Intra Go engine
+        run: |
+          mkdir -p Android/app/src
+          cp -r intra-source/Android/app/src/go Android/app/src/
+          echo "=== Copied Go packages ==="
+          find Android/app/src/go -maxdepth 2 -type d
       - name: Inspect Intra Android build configuration
         run: |
           echo "=== Intra app Gradle ==="

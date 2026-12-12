@@ -143,10 +143,19 @@ jobs:
         run: |
           gomobile version
           gobind -h
-      - name: Download and verify Go dependencies
+           - name: Download and verify Go dependencies
         run: |
+          echo "=== Generating dependency checksums ==="
+          go mod tidy
+
+          echo "=== Downloading dependencies ==="
           go mod download
+
+          echo "=== Verifying dependencies ==="
           go mod verify
+
+          echo "=== Checking go.sum ==="
+          ls -lh go.sum
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:

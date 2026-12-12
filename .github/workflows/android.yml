@@ -35,6 +35,12 @@ jobs:
           cp -r intra-source/Android/app/src/go Android/app/src/
           echo "=== Copied Go packages ==="
           find Android/app/src/go -maxdepth 2 -type d
+      - name: Check Go package imports
+        run: |
+          echo "=== Go imports ==="
+          grep -RIn '"localhost/Intra/' Android/app/src/go --include='*.go' | head -80
+          echo "=== Go module ==="
+          cat go.mod
       - name: Inspect Intra Android build configuration
         run: |
           echo "=== Intra app Gradle ==="

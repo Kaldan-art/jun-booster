@@ -55,6 +55,14 @@ jobs:
           grep -RInE 'type Listener|type Tunnel|func NewTunnel|func Disconnect' intra-source/Android/app/src/go/intra
           echo "=== Android protector implementation ==="
           find intra-source/Android/app/src/main/java -iname '*Protector*' -o -iname '*GoIntraListener*'
+          echo "=== Complete socket protection code ==="
+          sed -n '1,220p' intra-source/Android/app/src/go/intra/protect/protect.go
+
+          echo "=== Complete tunnel interface ==="
+          sed -n '1,240p' intra-source/Android/app/src/go/intra/tunnel.go
+
+          echo "=== Android GoIntraListener ==="
+          sed -n '1,280p' intra-source/Android/app/src/main/java/app/intra/net/go/GoIntraListener.java
 
       - name: Set up Go
         uses: actions/setup-go@v5

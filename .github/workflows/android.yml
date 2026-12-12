@@ -1,4 +1,3 @@
-
 name: Build JUN BOOSTER APK
 
 on:
@@ -15,32 +14,7 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Download official Intra source
-        uses: actions/checkout@v4
-        with:
-          repository: Jigsaw-Code/Intra
-          ref: master
-          path: intra-source
-      - name: Inspect Intra source layout
-        run: |
-          echo "=== Go source folders ==="
-          find intra-source/Android/app/src/go -maxdepth 2 -type d
-          echo "=== Go module ==="
-          cat intra-source/go.mod
-          echo "=== Android build files ==="
-          ls intra-source/Android
-      - name: Copy official Intra Go engine
-        run: |
-          mkdir -p Android/app/src
-          cp -r intra-source/Android/app/src/go Android/app/src/
-          echo "=== Copied Go packages ==="
-          find Android/app/src/go -maxdepth 2 -type d
-      - name: Check Go package imports
-        run: |
-          echo "=== Go imports ==="
-          grep -RIn '"localhost/Intra/' Android/app/src/go --include='*.go' | head -80
-          echo "=== Go module ==="
-          cat go.mod
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
@@ -48,79 +22,37 @@ jobs:
 
       - name: Verify Go
         run: go version
-      - name: Verify Intra Go packages
-        run: |
-          echo "=== Checking backend ==="
-          go list ./Android/app/src/go/backend
-          echo "=== Checking intra ==="
-          go list ./Android/app/src/go/intra
-          echo "=== Checking split ==="
-          go list ./Android/app/src/go/intra/split
-          echo "=== Checking protect ==="
-          go list ./Android/app/src/go/intra/protect
-       
-      - name: Inspect Intra Android build configuration
-        run: |
-          echo "=== Intra app Gradle ==="
-          sed -n '1,240p' intra-source/Android/app/build.gradle
-          echo "=== Go build commands ==="
-          grep -RInE 'gomobile|gobind|go build|src/go|\.aar' intra-source/Android --include='*.gradle' --include='*.properties' || true
-          echo "=== Backend Go files ==="
-          find intra-source/Android/app/src/go/backend -maxdepth 2 -type f
 
-      - name: Inspect Intra Go backend source
-        run: |
-          echo "=== Backend initialization ==="
-          sed -n '1,240p' intra-source/Android/app/src/go/backend/init.go
-          echo "=== Backend tunnel ==="
-          sed -n '1,280p' intra-source/Android/app/src/go/backend/tunnel.go
-          echo "=== Backend DNS ==="
-          sed -n '1,200p' intra-source/Android/app/src/go/backend/doh.go
-          echo "=== Android Go adapter ==="
-          sed -n '1,280p' intra-source/Android/app/src/main/java/app/intra/net/go/GoVpnAdapter.java
-          echo "=== Socket protection interface ==="
-          find intra-source/Android/app/src/go/intra/protect -type f
-          grep -RInE 'type Protector|func MakeDialer|protect' intra-source/Android/app/src/go/intra/protect
-          echo "=== Tunnel listener interface ==="
-          grep -RInE 'type Listener|type Tunnel|func NewTunnel|func Disconnect' intra-source/Android/app/src/go/intra
-          echo "=== Android protector implementation ==="
-          find intra-source/Android/app/src/main/java -iname '*Protector*' -o -iname '*GoIntraListener*'
-          echo "=== Complete socket protection code ==="
-          sed -n '1,220p' intra-source/Android/app/src/go/intra/protect/protect.go
-
-          echo "=== Complete tunnel interface ==="
-          sed -n '1,240p' intra-source/Android/app/src/go/intra/tunnel.go
-
-          echo "=== Android GoIntraListener ==="
-          sed -n '1,280p' intra-source/Android/app/src/main/java/app/intra/net/go/GoIntraListener.java
-          echo "=== TCP and UDP listener interfaces ==="
-          grep -RInA100 -E 'type TCPListener|type UDPListener|type TCPSocketSummary|type UDPSocketSummary' intra-source/Android/app/src/go/intra
-
-          echo "=== GoMobile listener binding methods ==="
-          grep -RInE 'onTCPSocketClosed|onUDPSocketClosed|OnTCPSocketClosed|OnUDPSocketClosed' intra-source/Android/app/src/go
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Download official Intra source
+        uses: actions/checkout@v4
         with:
-          packages: platform-tools
-          accept-android-sdk-licenses: true
-           
-      - name: Install NDK
-        run: sdkmanager "ndk;27.2.12479018"
-      - name: Install gomobile
+          repository: Jigsaw-Code/Intra
+          ref: master
+          path: intra-source
+
+      - name: Copy official Intra Go engine
         run: |
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          go install golang.org/x/mobile/cmd/gobind@latest
-          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
-      - name: Verify gomobile
+          mkdir -p Android/app/src
+          cp -r intra-source/Android/app/src/go Android/app/src/
+
+          echo "=== Copied Go packages ==="
+          find Android/app/src/go -maxdepth 2 -type d
+
+      - name: Verify Go module
         run: |
-          gomobile version
-          gobind -h
- 
-      - name: Download and verify Go dependencies
+          echo "=== Go module ==="
+          cat go.mod
+
+          echo "=== Go version ==="
+          go version
+
+      - name: Download Go dependencies
         run: |
           echo "=== Downloading dependencies ==="
           go mod download
+
+          echo "=== Downloading gomobile module version ==="
+          go mod download golang.org/x/mobile@v0.0.0-20260908204917-8b95e45f8d3e
 
           echo "=== Verifying dependencies ==="
           go mod verify
@@ -128,22 +60,52 @@ jobs:
           echo "=== Checking go.sum ==="
           ls -lh go.sum
 
+      - name: Verify Intra Go packages
+        run: |
+          echo "=== Checking backend ==="
+          go list ./Android/app/src/go/backend
+
+          echo "=== Checking intra ==="
+          go list ./Android/app/src/go/intra
+
+          echo "=== Checking split ==="
+          go list ./Android/app/src/go/intra/split
+
+          echo "=== Checking protect ==="
+          go list ./Android/app/src/go/intra/protect
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+
+      - name: Install NDK
+        run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260908204917-8b95e45f8d3e
+          go install golang.org/x/mobile/cmd/gobind@v0.0.0-20260908204917-8b95e45f8d3e
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+
+      - name: Verify gomobile
+        run: |
+          gomobile version
+          gobind -h
+
       - name: Build Intra Android library
         run: |
           mkdir -p build/go
 
           export GOTOOLCHAIN=go1.27.1
 
-          echo "=== Building gomobile ==="
-          go build -o build/go \
-            golang.org/x/mobile/cmd/gomobile \
-            golang.org/x/mobile/cmd/gobind
-
           echo "=== Initializing gomobile ==="
-          build/go/gomobile init
+          gomobile init
 
           echo "=== Compiling Android library ==="
-          build/go/gomobile bind \
+          gomobile bind \
+            -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
             -target=android \
             -androidapi=23 \
             -o build/go/backend.aar \

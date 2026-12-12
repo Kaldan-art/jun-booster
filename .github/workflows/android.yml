@@ -51,11 +51,17 @@ jobs:
           go list ./Android/app/src/go/intra/split
           echo "=== Checking protect ==="
           go list ./Android/app/src/go/intra/protect
-      - name: Build Intra Android library
+       - name: Build Intra Android library
         run: |
           mkdir -p build/go
 
           export GOTOOLCHAIN=go1.27.1
+
+          echo "=== Downloading gomobile dependency ==="
+          go mod download golang.org/x/mobile
+
+          echo "=== Checking dependency checksum ==="
+          go mod verify
 
           echo "=== Building gomobile ==="
           go build -o build/go \
@@ -67,7 +73,6 @@ jobs:
 
           echo "=== Compiling Android library ==="
           build/go/gomobile bind \
-            -ldflags=-s\ -w\ -extldflags=-Wl,-z,max-page-size=16384 \
             -target=android \
             -androidapi=23 \
             -o build/go/backend.aar \

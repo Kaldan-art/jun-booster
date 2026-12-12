@@ -51,38 +51,7 @@ jobs:
           go list ./Android/app/src/go/intra/split
           echo "=== Checking protect ==="
           go list ./Android/app/src/go/intra/protect
-       - name: Build Intra Android library
-        run: |
-          mkdir -p build/go
-
-          export GOTOOLCHAIN=go1.27.1
-
-          echo "=== Downloading gomobile dependency ==="
-          go mod download golang.org/x/mobile
-
-          echo "=== Checking dependency checksum ==="
-          go mod verify
-
-          echo "=== Building gomobile ==="
-          go build -o build/go \
-            golang.org/x/mobile/cmd/gomobile \
-            golang.org/x/mobile/cmd/gobind
-
-          echo "=== Initializing gomobile ==="
-          build/go/gomobile init
-
-          echo "=== Compiling Android library ==="
-          build/go/gomobile bind \
-            -target=android \
-            -androidapi=23 \
-            -o build/go/backend.aar \
-            localhost/Intra/Android/app/src/go/backend \
-            localhost/Intra/Android/app/src/go/intra \
-            localhost/Intra/Android/app/src/go/intra/split \
-            localhost/Intra/Android/app/src/go/intra/protect
-
-          echo "=== Generated library ==="
-          ls -lh build/go/backend.aar
+       
       - name: Inspect Intra Android build configuration
         run: |
           echo "=== Intra app Gradle ==="
@@ -148,19 +117,48 @@ jobs:
         run: |
           gomobile version
           gobind -h
-      - name: Download and verify Go dependencies
+          - name: Download and verify Go dependencies
         run: |
           echo "=== Generating dependency checksums ==="
           go mod tidy
 
           echo "=== Downloading dependencies ==="
           go mod download
+          go mod download golang.org/x/mobile
 
           echo "=== Verifying dependencies ==="
           go mod verify
 
           echo "=== Checking go.sum ==="
           ls -lh go.sum
+
+      - name: Build Intra Android library
+        run: |
+          mkdir -p build/go
+
+          export GOTOOLCHAIN=go1.27.1
+
+          echo "=== Building gomobile ==="
+          go build -o build/go \
+            golang.org/x/mobile/cmd/gomobile \
+            golang.org/x/mobile/cmd/gobind
+
+          echo "=== Initializing gomobile ==="
+          build/go/gomobile init
+
+          echo "=== Compiling Android library ==="
+          build/go/gomobile bind \
+            -target=android \
+            -androidapi=23 \
+            -o build/go/backend.aar \
+            localhost/Intra/Android/app/src/go/backend \
+            localhost/Intra/Android/app/src/go/intra \
+            localhost/Intra/Android/app/src/go/intra/split \
+            localhost/Intra/Android/app/src/go/intra/protect
+
+          echo "=== Generated library ==="
+          ls -lh build/go/backend.aar
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:

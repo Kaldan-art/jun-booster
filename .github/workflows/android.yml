@@ -41,6 +41,16 @@ jobs:
           grep -RIn '"localhost/Intra/' Android/app/src/go --include='*.go' | head -80
           echo "=== Go module ==="
           cat go.mod
+      - name: Verify Intra Go packages
+        run: |
+          echo "=== Checking backend ==="
+          go list ./Android/app/src/go/backend
+          echo "=== Checking intra ==="
+          go list ./Android/app/src/go/intra
+          echo "=== Checking split ==="
+          go list ./Android/app/src/go/intra/split
+          echo "=== Checking protect ==="
+          go list ./Android/app/src/go/intra/protect
       - name: Inspect Intra Android build configuration
         run: |
           echo "=== Intra app Gradle ==="

@@ -1,4 +1,5 @@
 
+
 package com.junbooster
 
 import android.net.VpnService
@@ -11,14 +12,12 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -42,7 +41,7 @@ private var serviceStopping = false
     private val lifecycleLock = Any()
     private var startupThread: Thread? = null
     private val dohUrl =
-    "https://kali-dns-proxy.kaldanone2.workers.dev/c0d0c6f34c45020f5230e10d9980feef/dns-query"
+    "https://cloudflare-dns.com/dns-query"
 
     private val dnsMediaType =
         "application/dns-message".toMediaType()
@@ -102,6 +101,9 @@ if (intent?.action == ACTION_DISCONNECT) {
     stopSelf(startId)
     return START_NOT_STICKY
 }
+synchronized(lifecycleLock) {
+    serviceStopping = false
+}
 
     try {
         val notification = createVpnNotification()
@@ -137,28 +139,18 @@ if (intent?.action == ACTION_DISCONNECT) {
     val worker = Thread({
 
         try {
-           val workerHost =
-    "kali-dns-proxy.kaldanone2.workers.dev" 
-            val workerAddresses =
-                InetAddress.getAllByName(workerHost).toList()
+     
 
             if (serviceStopping) return@Thread
 
-            val client = OkHttpClient.Builder()
-                .dns(object : Dns {
-                    override fun lookup(
-                        hostname: String
-                    ): List<InetAddress> {
-                        return if (hostname == workerHost) {
-                            workerAddresses
-                        } else {
-                            Dns.SYSTEM.lookup(hostname)
-                        }
-                    }
-                })
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(10, TimeUnit.SECONDS)
-                .build()
+            
+val client = OkHttpClient.Builder()
+    .connectTimeout(5, TimeUnit.SECONDS)
+    .readTimeout(5, TimeUnit.SECONDS)
+    .writeTimeout(5, TimeUnit.SECONDS)
+    .retryOnConnectionFailure(true)
+    .build()
+
 
             val executor = ThreadPoolExecutor(
                 4,

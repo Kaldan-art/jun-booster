@@ -29,7 +29,14 @@ jobs:
           cat intra-source/go.mod
           echo "=== Android build files ==="
           ls intra-source/Android
-
+      - name: Inspect Intra Android build configuration
+        run: |
+          echo "=== Intra app Gradle ==="
+          sed -n '1,240p' intra-source/Android/app/build.gradle
+          echo "=== Go build commands ==="
+          grep -RInE 'gomobile|gobind|go build|src/go|\.aar' intra-source/Android --include='*.gradle' --include='*.properties' || true
+          echo "=== Backend Go files ==="
+          find intra-source/Android/app/src/go/backend -maxdepth 2 -type f
       - name: Set up Go
         uses: actions/setup-go@v5
         with:

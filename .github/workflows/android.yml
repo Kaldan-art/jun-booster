@@ -15,6 +15,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Download official Intra source
+        uses: actions/checkout@v4
+        with:
+          repository: Jigsaw-Code/Intra
+          ref: master
+          path: intra-source
 
       - name: Set up Go
         uses: actions/setup-go@v5

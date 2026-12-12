@@ -37,6 +37,18 @@ jobs:
           grep -RInE 'gomobile|gobind|go build|src/go|\.aar' intra-source/Android --include='*.gradle' --include='*.properties' || true
           echo "=== Backend Go files ==="
           find intra-source/Android/app/src/go/backend -maxdepth 2 -type f
+
+      - name: Inspect Intra Go backend source
+        run: |
+          echo "=== Backend initialization ==="
+          sed -n '1,240p' intra-source/Android/app/src/go/backend/init.go
+          echo "=== Backend tunnel ==="
+          sed -n '1,280p' intra-source/Android/app/src/go/backend/tunnel.go
+          echo "=== Backend DNS ==="
+          sed -n '1,200p' intra-source/Android/app/src/go/backend/doh.go
+          echo "=== Android Go adapter ==="
+          sed -n '1,280p' intra-source/Android/app/src/main/java/app/intra/net/go/GoVpnAdapter.java
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:

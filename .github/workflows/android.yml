@@ -63,6 +63,11 @@ jobs:
 
           echo "=== Android GoIntraListener ==="
           sed -n '1,280p' intra-source/Android/app/src/main/java/app/intra/net/go/GoIntraListener.java
+          echo "=== TCP and UDP listener interfaces ==="
+          grep -RInA100 -E 'type TCPListener|type UDPListener|type TCPSocketSummary|type UDPSocketSummary' intra-source/Android/app/src/go/intra
+
+          echo "=== GoMobile listener binding methods ==="
+          grep -RInE 'onTCPSocketClosed|onUDPSocketClosed|OnTCPSocketClosed|OnUDPSocketClosed' intra-source/Android/app/src/go
 
       - name: Set up Go
         uses: actions/setup-go@v5

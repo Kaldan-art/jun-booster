@@ -41,8 +41,7 @@ private var serviceStopping = false
     private val lifecycleLock = Any()
     private var startupThread: Thread? = null
     private val dohUrl =
-    "https://cloudflare-dns.com/dns-query"
-
+    "https://kali-dns-proxy.kaldanone2.workers.dev/c0d0c6f34c45020f5230e10d9980feef/dns-query"
     private val dnsMediaType =
         "application/dns-message".toMediaType()
 
@@ -144,10 +143,24 @@ synchronized(lifecycleLock) {
             if (serviceStopping) return@Thread
 
             
+val workerHost = "kali-dns-proxy.kaldanone2.workers.dev"
+val workerAddresses = java.net.InetAddress
+    .getAllByName(workerHost)
+    .toList()
+
 val client = OkHttpClient.Builder()
-    .connectTimeout(5, TimeUnit.SECONDS)
-    .readTimeout(5, TimeUnit.SECONDS)
-    .writeTimeout(5, TimeUnit.SECONDS)
+    .dns(object : okhttp3.Dns {
+        override fun lookup(hostname: String): List<java.net.InetAddress> {
+            return if (hostname == workerHost) {
+                workerAddresses
+            } else {
+                okhttp3.Dns.SYSTEM.lookup(hostname)
+            }
+        }
+    })
+    .connectTimeout(10, TimeUnit.SECONDS)
+    .readTimeout(10, TimeUnit.SECONDS)
+    .writeTimeout(10, TimeUnit.SECONDS)
     .retryOnConnectionFailure(true)
     .build()
 
